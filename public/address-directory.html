@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Address Directory</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav>
+    <a href="/account.html">Account</a>
+    <a href="/profile.html">Profile</a>
+    <a href="/address-directory.html" class="active">Address Directory</a>
+  </nav>
+
+  <div class="screen">
+    <h1>Address Directory</h1>
+    <div class="top-actions">
+      <button class="btn-filled" id="add-btn">Add Address</button>
+    </div>
+    <div id="list"></div>
+  </div>
+
+  <div class="log" id="log"></div>
+
+  <script src="app.js"></script>
+  <script>
+    const log = document.getElementById('log')
+    const list = document.getElementById('list')
+    const customer = currentCustomer()
+
+    function render() {
+      list.innerHTML = ''
+      if (!customer) {
+        const p = document.createElement('p')
+        p.className = 'empty'
+        p.textContent = 'Authenticate on the Account screen to manage addresses.'
+        list.appendChild(p)
+        return
+      }
+
+      const addresses = addressesFor(customer.email)
+      if (addresses.length === 0) {
+        const p = document.createElement('p')
+        p.className = 'empty'
+        p.textContent = 'No addresses yet.'
+        list.appendChild(p)
+        return
+      }
+
+      for (const address of addresses) {
+        list.appendChild(addressCard(address))
+      }
+    }
+
+    function addressCard(address) {
+      const card = document.createElement('div')
+      card.className = 'card'
+
+      const title = document.createElement('div')
+      title.className = 'card-title'
+      title.textContent = `${address.firstName} ${address.lastName}` +
+        (address.isDefaultBillingAddress ? ' · Default Billing' : '') +
+        (address.isDefaultShippingAddress ? ' · Default Shipping' : '')
+
+      const body = document.createElement('div')
+      body.className = 'card-body'
+      body.append(
+        document.createTextNode(address.street), document.createElement('br'),
+        document.createTextNode(`${address.zipcode} ${address.city}, ${address.country}`), document.createElement('br'),
+        document.createTextNode(address.phoneNumber),
+      )
+
+      const actions = document.createElement('div')
+      actions.className = 'card-actions'
+
+      const removeBtn = document.createElement('button')
+      removeBtn.className = 'btn-text'
+      removeBtn.textContent = 'Remove Address'
+      removeBtn.addEventListener('click', () => removeAddress(address.id))
+
+      const showBtn = document.createElement('button')
+      showBtn.className = 'btn-text'
+      showBtn.textContent = 'Show Address'
+      showBtn.addEventListener('click', () => showAddress(address.id))
+
+      const updateBtn = document.createElement('button')
+      updateBtn.className = 'btn-outline'
+      updateBtn.textContent = 'Update Address'
+      updateBtn.addEventListener('click', () => updateAddress(address))
+
+      actions.append(removeBtn, showBtn, updateBtn)
+      card.append(title, body, actions)
+      return card
+    }
+
+    document.getElementById('add-btn').addEventListener('click', async () => {
+      if (!customer) return logError(log, new Error('Authenticate first'))
+      const street = prompt('Street')
+      if (!street) return
+      const zipcode = prompt('Zipcode') ?? ''
+      const city = prompt('City') ?? ''
+      const country = prompt('Country') ?? ''
+      const firstName = prompt('First Name', customer.firstName) ?? ''
+      const lastName = prompt('Last Name', customer.lastName) ?? ''
+      const phoneNumber = prompt('Phone Number') ?? ''
+      const isDefaultBillingAddress = confirm('Set as default billing address?')
+      const isDefaultShippingAddress = confirm('Set as default shipping address?')
+
+      try {
+        const events = await postCommand('/add-address', {
+          customerEmail: customer.email,
+          street, zipcode, city, country, firstName, lastName, phoneNumber,
+          isDefaultBillingAddress, isDefaultShippingAddress,
+        })
+        logEvents(log, events)
+        const added = events.find((ev) => ev.type === 'AddressAdded')
+        if (added) {
+          const addresses = addressesFor(customer.email)
+          addresses.push(added.payload)
+          saveAddressesFor(customer.email, addresses)
+          render()
+        }
+      } catch (err) {
+        logError(log, err)
+      }
+    })
+
+    async function removeAddress(addressId) {
+      try {
+        const events = await postCommand('/remove-address', { customerEmail: customer.email, addressId })
+        logEvents(log, events)
+        const addresses = addressesFor(customer.email).filter((a) => a.id !== addressId)
+        saveAddressesFor(customer.email, addresses)
+        render()
+      } catch (err) {
+        logError(log, err)
+      }
+    }
+
+    async function showAddress(addressId) {
+      try {
+        const events = await postCommand('/show-address', { customerEmail: customer.email, addressId })
+        logEvents(log, events)
+      } catch (err) {
+        logError(log, err)
+      }
+    }
+
+    async function updateAddress(address) {
+      const street = prompt('Street', address.street)
+      if (street === null) return
+      try {
+        const events = await postCommand('/update-address', {
+          customerEmail: customer.email,
+          addressId: address.id,
+          street,
+        })
+        logEvents(log, events)
+        const updated = events.find((ev) => ev.type === 'AddressUpdated')
+        if (updated) {
+          const addresses = addressesFor(customer.email).map((a) => (a.id === address.id ? updated.payload : a))
+          saveAddressesFor(customer.email, addresses)
+          render()
+        }
+      } catch (err) {
+        logError(log, err)
+      }
+    }
+
+    render()
+  </script>
+</body>
+</html>

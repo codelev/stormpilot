@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Profile</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav>
+    <a href="/account.html">Account</a>
+    <a href="/profile.html" class="active">Profile</a>
+    <a href="/address-directory.html">Address Directory</a>
+  </nav>
+
+  <div class="screen" id="screen"></div>
+
+  <script src="app.js"></script>
+  <script>
+    const screen = document.getElementById('screen')
+    const customer = currentCustomer()
+
+    function row(label, value, noBorder) {
+      const row = document.createElement('div')
+      row.className = 'profile-row'
+      if (noBorder) row.style.borderBottom = 'none'
+      const labelEl = document.createElement('span')
+      labelEl.textContent = label
+      const valueEl = document.createElement('span')
+      valueEl.textContent = value
+      row.append(labelEl, valueEl)
+      return row
+    }
+
+    if (!customer) {
+      const h1 = document.createElement('h1')
+      h1.textContent = 'Profile'
+      const p = document.createElement('p')
+      p.className = 'empty'
+      p.textContent = 'Authenticate on the Account screen to see your profile.'
+      screen.append(h1, p)
+    } else {
+      const avatar = document.createElement('div')
+      avatar.className = 'avatar'
+      avatar.textContent = `${customer.firstName[0]}${customer.lastName[0]}`.toUpperCase()
+      const h1 = document.createElement('h1')
+      h1.textContent = 'Profile'
+      screen.append(
+        avatar,
+        h1,
+        row('First Name', customer.firstName),
+        row('Last Name', customer.lastName),
+        row('Email', customer.email),
+        row('Customer Number', customer.customerNumber),
+        row('Group', customer.group ?? '—'),
+        row('Active', customer.active ? 'Yes' : 'No', true),
+      )
+    }
+  </script>
+</body>
+</html>
