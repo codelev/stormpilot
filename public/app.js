@@ -1,43 +1,16 @@
-// Minimal client for the command endpoints. Each POST responds with an SSE
-// body (possibly several events, e.g. CustomerRegistered + MailSent) that
-// ends as soon as the command and its cascades finish — so a plain fetch +
-// text parse is enough, no need to keep a connection open.
-async function postCommand(path, body) {
-  const res = await fetch(path, {
+// Minimal client for the JSON-RPC 2.0 API at /rpc.
+let rpcId = 0
+
+async function callRpc(method, params) {
+  const res = await fetch('/rpc', {
     method: 'POST',
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+    body: JSON.stringify({ jsonrpc: '2.0', id: ++rpcId, method, params }),
   })
-  const text = await res.text()
-
-  if (!res.ok) {
-    const message = JSON.parse(text).error
-    throw new Error(message)
-  }
-
-  return text
-    .trim()
-    .split('\n\n')
-    .filter(Boolean)
-    .map((block) => {
-      const data = block.split('\n').find((line) => line.startsWith('data: '))
-      return JSON.parse(data.slice('data: '.length))
-    })
-}
-
-function logEvents(el, events) {
-  for (const event of events) {
-    el.textContent += `${event.type} ${JSON.stringify(event.payload)}\n`
-  }
-  el.scrollTop = el.scrollHeight
-}
-
-function logError(el, error) {
-  const line = document.createElement('div')
-  line.className = 'err'
-  line.textContent = `Error: ${error.message}`
-  el.appendChild(line)
-  el.scrollTop = el.scrollHeight
+  const body = await res.json()
+  if (body.error) throw new Error(body.error.message)
+  return body.result
 }
 
 function currentCustomer() {

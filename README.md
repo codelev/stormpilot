@@ -47,3 +47,18 @@ The instructions below follow the [agents.md](https://agents.md/) convention for
 - Never log, echo, or persist raw passwords. Hash before storage (bcrypt).
 - `Recovery.Hash` is a single-use, expiring bearer token — never log it.
 - SSE streams are scoped per authenticated session; never emit one customer's event on another customer's connection.
+
+## Implementation concerns
+
+- Cookie mechanism, no token appears in RPC results
+- Address identity — the natural-key resolution, cross-referenced to the actual code
+- `Customer.passwordHash` — the wire value is treated as plaintext
+- No CSRF protection beyond SameSite=Lax
+- No rate limiting on auth/recovery
+- In-memory single-process state
+- Hardcoded recovery TTL
+- `Customer.passwordHash` declared in the schema, never emitted on the wire
+- `Recovery.expiresAt` not in specs.md's Data Model or API, added internally
+- Address Directory uses `prompt()`/`confirm()` dialogs, not a labeled form
+- `Mail.doubleOptInRegistration`, `Customer.pendingConfirmation`, `Recovery.email`, `Mail.hash`, `Customer.hash`, `Customer.isDefaultBillingAddress` in Behavior scenarios don't match any schema field; implemented by intent
+- `addAddress`/`updateAddress`/`showAddress` have no Gherkin scenario; guard logic is implementation-defined

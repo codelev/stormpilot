@@ -20,11 +20,8 @@
     <div id="list"></div>
   </div>
 
-  <div class="log" id="log"></div>
-
   <script src="app.js"></script>
   <script>
-    const log = document.getElementById('log')
     const list = document.getElementById('list')
     const customer = currentCustomer()
 
@@ -76,12 +73,12 @@
       const removeBtn = document.createElement('button')
       removeBtn.className = 'btn-text'
       removeBtn.textContent = 'Remove Address'
-      removeBtn.addEventListener('click', () => removeAddress(address.id))
+      removeBtn.addEventListener('click', () => removeAddress(address))
 
       const showBtn = document.createElement('button')
       showBtn.className = 'btn-text'
       showBtn.textContent = 'Show Address'
-      showBtn.addEventListener('click', () => showAddress(address.id))
+      showBtn.addEventListener('click', () => showAddress(address))
 
       const updateBtn = document.createElement('button')
       updateBtn.className = 'btn-outline'
@@ -93,8 +90,12 @@
       return card
     }
 
+    function addressKey(address) {
+      return { street: address.street, zipcode: address.zipcode, city: address.city, country: address.country }
+    }
+
     document.getElementById('add-btn').addEventListener('click', async () => {
-      if (!customer) return logError(log, new Error('Authenticate first'))
+      if (!customer) return alert('Authenticate first')
       const street = prompt('Street')
       if (!street) return
       const zipcode = prompt('Zipcode') ?? ''
@@ -107,63 +108,65 @@
       const isDefaultShippingAddress = confirm('Set as default shipping address?')
 
       try {
-        const events = await postCommand('/add-address', {
-          customerEmail: customer.email,
-          street, zipcode, city, country, firstName, lastName, phoneNumber,
-          isDefaultBillingAddress, isDefaultShippingAddress,
+        const result = await callRpc('customers.addAddress', {
+          addressDirectory: {
+            street, zipcode, city, country, firstName, lastName, phoneNumber,
+            isDefaultBillingAddress, isDefaultShippingAddress,
+          },
         })
-        logEvents(log, events)
-        const added = events.find((ev) => ev.type === 'AddressAdded')
-        if (added) {
-          const addresses = addressesFor(customer.email)
-          addresses.push(added.payload)
-          saveAddressesFor(customer.email, addresses)
-          render()
-        }
-      } catch (err) {
-        logError(log, err)
-      }
-    })
-
-    async function removeAddress(addressId) {
-      try {
-        const events = await postCommand('/remove-address', { customerEmail: customer.email, addressId })
-        logEvents(log, events)
-        const addresses = addressesFor(customer.email).filter((a) => a.id !== addressId)
+        const addresses = addressesFor(customer.email)
+        addresses.push(result.address)
         saveAddressesFor(customer.email, addresses)
         render()
       } catch (err) {
-        logError(log, err)
+        alert(err.message)
+      }
+    })
+
+    async function removeAddress(address) {
+      try {
+        await callRpc('customers.removeAddress', { addressDirectory: address })
+        const addresses = addressesFor(customer.email).filter(
+          (a) => JSON.stringify(addressKey(a)) !== JSON.stringify(addressKey(address)),
+        )
+        saveAddressesFor(customer.email, addresses)
+        render()
+      } catch (err) {
+        alert(err.message)
       }
     }
 
-    async function showAddress(addressId) {
+    async function showAddress(address) {
       try {
-        const events = await postCommand('/show-address', { customerEmail: customer.email, addressId })
-        logEvents(log, events)
+        const result = await callRpc('customers.showAddress', { addressDirectory: address })
+        alert(
+          `${result.address.firstName} ${result.address.lastName}\n${result.address.street}\n` +
+            `${result.address.zipcode} ${result.address.city}, ${result.address.country}\n${result.address.phoneNumber}`,
+        )
       } catch (err) {
-        logError(log, err)
+        alert(err.message)
       }
     }
 
     async function updateAddress(address) {
-      const street = prompt('Street', address.street)
-      if (street === null) return
+      // The natural key (street/zipcode/city/country) identifies the address server-side,
+      // so only the remaining fields are editable here.
+      const phoneNumber = prompt('Phone Number', address.phoneNumber)
+      if (phoneNumber === null) return
+      const isDefaultBillingAddress = confirm('Set as default billing address?')
+      const isDefaultShippingAddress = confirm('Set as default shipping address?')
+
       try {
-        const events = await postCommand('/update-address', {
-          customerEmail: customer.email,
-          addressId: address.id,
-          street,
+        const result = await callRpc('customers.updateAddress', {
+          addressDirectory: { ...address, phoneNumber, isDefaultBillingAddress, isDefaultShippingAddress },
         })
-        logEvents(log, events)
-        const updated = events.find((ev) => ev.type === 'AddressUpdated')
-        if (updated) {
-          const addresses = addressesFor(customer.email).map((a) => (a.id === address.id ? updated.payload : a))
-          saveAddressesFor(customer.email, addresses)
-          render()
-        }
+        const addresses = addressesFor(customer.email).map((a) =>
+          JSON.stringify(addressKey(a)) === JSON.stringify(addressKey(address)) ? result.address : a,
+        )
+        saveAddressesFor(customer.email, addresses)
+        render()
       } catch (err) {
-        logError(log, err)
+        alert(err.message)
       }
     }
 

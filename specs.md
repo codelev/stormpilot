@@ -4,465 +4,629 @@ Version: recent
 
 ## User Interface
 
+Paste into the [PlantUML Web Editor](https://editor.plantuml.com/) to explore.
+
+### Account
+
 ```plantuml
-@startuml
-object "Account" as ui0 {
-  Confirm Customer : Filled Button
-  Reset Customer : Button
-  Register Customer : Button
-  Request Recovery : Button
-  Authenticate Customer : Button
+@startsalt
+{
+  {^"Customer"
+    Email | "email"
+    First Name | "firstName"
+    Last Name | "lastName"
+    Customer Number | "customerNumber"
+    Active | (X) No | () Yes
+    Group | "group"
+    Company | "company"
+    Birthday | ^birthday^
+    Address | ^address^
+    Password Hash | "passwordHash"
+  }
+  {^"Recovery"
+    Hash | "hash"
+    Customer | ^customer^
+  }
+  [Confirm Customer] | [Reset Customer] | [Register Customer] | [Request Recovery] | [Authenticate Customer]
 }
-object "Profile" as ui1 {
+@endsalt
+```
+
+### Profile
+
+```plantuml
+@startsalt
+{
+  {^"Customer"
+    Email | "email"
+    First Name | "firstName"
+    Last Name | "lastName"
+    Customer Number | "customerNumber"
+    Active | (X) No | () Yes
+    Group | "group"
+    Company | "company"
+    Birthday | ^birthday^
+    Address | ^address^
+    Password Hash | "passwordHash"
+  }
 }
-object "Address Directory" as ui2 {
-  Update Address : Outlined Button
-  Add Address : Filled Button
-  Show Address : Card
-  Remove Address : Text Button
+@endsalt
+```
+
+### Address Directory
+
+```plantuml
+@startsalt
+{
+  {^"Address"
+    Street | "street"
+    Zipcode | "zipcode"
+    City | "city"
+    Country | "country"
+    First Name | "firstName"
+    Last Name | "lastName"
+    Phone Number | "phoneNumber"
+    Is Default Billing Address | (X) No | () Yes
+    Is Default Shipping Address | (X) No | () Yes
+  }
+  [Update Address] | [Add Address] | [Show Address] | [Remove Address]
 }
-@enduml
+@endsalt
 ```
 
 ## Application Programming Interface
 
-```yaml
-openapi: "3.1.0"
-info:
-  title: "Customers API"
-  version: "1.0.0"
-paths:
-  /register-customer:
-    post:
-      summary: "Register Customer"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Customer'
-      responses:
-        "200":
-          description: "SSE stream of events emitted by Register Customer"
-          content:
-            text/event-stream:
-              schema:
-                oneOf:
-                  - $ref: '#/components/schemas/CustomerRegistered'
-  /send-mail:
-    post:
-      summary: "Send Mail"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Mail'
-      responses:
-        "200":
-          description: "SSE stream of events emitted by Send Mail"
-          content:
-            text/event-stream:
-              schema:
-                oneOf:
-                  - $ref: '#/components/schemas/MailSent'
-  /confirm-customer:
-    post:
-      summary: "Confirm Customer"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Customer'
-      responses:
-        "200":
-          description: "SSE stream of events emitted by Confirm Customer"
-          content:
-            text/event-stream:
-              schema:
-                oneOf:
-                  - $ref: '#/components/schemas/CustomerConfirmed'
-  /request-recovery:
-    post:
-      summary: "Request Recovery"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Recovery'
-      responses:
-        "200":
-          description: "SSE stream of events emitted by Request Recovery"
-          content:
-            text/event-stream:
-              schema:
-                oneOf:
-                  - $ref: '#/components/schemas/RecoveryRequested'
-  /reset-customer:
-    post:
-      summary: "Reset Customer"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Customer'
-      responses:
-        "200":
-          description: "SSE stream of events emitted by Reset Customer"
-          content:
-            text/event-stream:
-              schema:
-                oneOf:
-                  - $ref: '#/components/schemas/CustomerReset'
-  /add-address:
-    post:
-      summary: "Add Address"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Address'
-      responses:
-        "200":
-          description: "SSE stream of events emitted by Add Address"
-          content:
-            text/event-stream:
-              schema:
-                oneOf:
-                  - $ref: '#/components/schemas/AddressAdded'
-  /activate-customer:
-    post:
-      summary: "Activate Customer"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Customer'
-      responses:
-        "200":
-          description: "SSE stream of events emitted by Activate Customer"
-          content:
-            text/event-stream:
-              schema:
-                oneOf:
-                  - $ref: '#/components/schemas/CustomerActivated'
-  /update-address:
-    post:
-      summary: "Update Address"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Address'
-      responses:
-        "200":
-          description: "SSE stream of events emitted by Update Address"
-          content:
-            text/event-stream:
-              schema:
-                oneOf:
-                  - $ref: '#/components/schemas/AddressUpdated'
-  /remove-address:
-    post:
-      summary: "Remove Address"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Address'
-      responses:
-        "200":
-          description: "SSE stream of events emitted by Remove Address"
-          content:
-            text/event-stream:
-              schema:
-                oneOf:
-                  - $ref: '#/components/schemas/AddressRemoved'
-  /show-address:
-    post:
-      summary: "Show Address"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Address'
-      responses:
-        "200":
-          description: "SSE stream of events emitted by Show Address"
-          content:
-            text/event-stream:
-              schema:
-                oneOf:
-                  - $ref: '#/components/schemas/AddressShown'
-  /authenticate-customer:
-    post:
-      summary: "Authenticate Customer"
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Customer'
-      responses:
-        "200":
-          description: "SSE stream of events emitted by Authenticate Customer"
-          content:
-            text/event-stream:
-              schema:
-                oneOf:
-                  - $ref: '#/components/schemas/CustomerAuthenticated'
-components:
-  schemas:
-    Customer:
-      type: object
-      properties:
-        Email:
-          type: string
-        "First Name":
-          type: string
-        "Last Name":
-          type: string
-        "Customer Number":
-          type: string
-        Active:
-          type: boolean
-        Group:
-          type: string
-        Company:
-          type: string
-        Birthday:
-          type: string
-        Address:
-          type: string
-        "Password Hash":
-          type: string
-    Mail:
-      type: object
-      properties: {}
-    Recovery:
-      type: object
-      properties:
-        Hash:
-          type: string
-        Customer:
-          type: string
-    Address:
-      type: object
-      properties:
-        Street:
-          type: string
-        Zipcode:
-          type: string
-        City:
-          type: string
-        Country:
-          type: string
-        "First Name":
-          type: string
-        "Last Name":
-          type: string
-        "Phone Number":
-          type: string
-        "Is Default Billing Address":
-          type: boolean
-        "Is Default Shipping Address":
-          type: boolean
-    CustomerRegistered:
-      type: object
-      properties:
-        createdAt:
-          type: string
-        version:
-          type: number
-        payload:
-          type: object
-    MailSent:
-      type: object
-      properties:
-        createdAt:
-          type: string
-        version:
-          type: number
-        payload:
-          type: object
-    CustomerConfirmed:
-      type: object
-      properties:
-        createdAt:
-          type: string
-        version:
-          type: number
-        payload:
-          type: object
-    RecoveryRequested:
-      type: object
-      properties:
-        createdAt:
-          type: string
-        version:
-          type: number
-        payload:
-          type: object
-    CustomerReset:
-      type: object
-      properties:
-        createdAt:
-          type: string
-        version:
-          type: number
-        payload:
-          type: object
-    AddressAdded:
-      type: object
-      properties:
-        createdAt:
-          type: string
-        version:
-          type: number
-        payload:
-          type: object
-    CustomerActivated:
-      type: object
-      properties:
-        createdAt:
-          type: string
-        version:
-          type: number
-        payload:
-          type: object
-    AddressUpdated:
-      type: object
-      properties:
-        createdAt:
-          type: string
-        version:
-          type: number
-        payload:
-          type: object
-    AddressRemoved:
-      type: object
-      properties:
-        createdAt:
-          type: string
-        version:
-          type: number
-        payload:
-          type: object
-    AddressShown:
-      type: object
-      properties:
-        createdAt:
-          type: string
-        version:
-          type: number
-        payload:
-          type: object
-    CustomerAuthenticated:
-      type: object
-      properties:
-        createdAt:
-          type: string
-        version:
-          type: number
-        payload:
-          type: object
+Paste into the [OpenRPC Playground](https://playground.open-rpc.org/) to explore and call it interactively.
+
+```json
+{
+  "openrpc": "1.2.6",
+  "info": {
+    "title": "Customers API",
+    "version": "recent"
+  },
+  "methods": [
+    {
+      "name": "customers.registerCustomer",
+      "summary": "Register Customer",
+      "params": [
+        {
+          "name": "customer",
+          "schema": {
+            "$ref": "#/components/schemas/Customer"
+          }
+        },
+        {
+          "name": "recovery",
+          "schema": {
+            "$ref": "#/components/schemas/Recovery"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "customer": {
+              "$ref": "#/components/schemas/Customer"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "customers.sendMail",
+      "summary": "Send Mail",
+      "params": [
+        {
+          "name": "mail",
+          "schema": {
+            "$ref": "#/components/schemas/Mail"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "mail": {
+              "$ref": "#/components/schemas/Mail"
+            },
+            "recovery": {
+              "$ref": "#/components/schemas/Recovery"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "customers.confirmCustomer",
+      "summary": "Confirm Customer",
+      "params": [
+        {
+          "name": "customer",
+          "schema": {
+            "$ref": "#/components/schemas/Customer"
+          }
+        },
+        {
+          "name": "recovery",
+          "schema": {
+            "$ref": "#/components/schemas/Recovery"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "customer": {
+              "$ref": "#/components/schemas/Customer"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "customers.requestRecovery",
+      "summary": "Request Recovery",
+      "params": [
+        {
+          "name": "customer",
+          "schema": {
+            "$ref": "#/components/schemas/Customer"
+          }
+        },
+        {
+          "name": "recovery",
+          "schema": {
+            "$ref": "#/components/schemas/Recovery"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "mail": {
+              "$ref": "#/components/schemas/Mail"
+            },
+            "recovery": {
+              "$ref": "#/components/schemas/Recovery"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "customers.resetCustomer",
+      "summary": "Reset Customer",
+      "params": [
+        {
+          "name": "customer",
+          "schema": {
+            "$ref": "#/components/schemas/Customer"
+          }
+        },
+        {
+          "name": "recovery",
+          "schema": {
+            "$ref": "#/components/schemas/Recovery"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "customer": {
+              "$ref": "#/components/schemas/Customer"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "customers.addAddress",
+      "summary": "Add Address",
+      "params": [
+        {
+          "name": "addressDirectory",
+          "schema": {
+            "$ref": "#/components/schemas/Address"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "address": {
+              "$ref": "#/components/schemas/Address"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "customers.activateCustomer",
+      "summary": "Activate Customer",
+      "params": [
+        {
+          "name": "customer",
+          "schema": {
+            "$ref": "#/components/schemas/Customer"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "customer": {
+              "$ref": "#/components/schemas/Customer"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "customers.updateAddress",
+      "summary": "Update Address",
+      "params": [
+        {
+          "name": "addressDirectory",
+          "schema": {
+            "$ref": "#/components/schemas/Address"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "address": {
+              "$ref": "#/components/schemas/Address"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "customers.removeAddress",
+      "summary": "Remove Address",
+      "params": [
+        {
+          "name": "addressDirectory",
+          "schema": {
+            "$ref": "#/components/schemas/Address"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "address": {
+              "$ref": "#/components/schemas/Address"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "customers.showAddress",
+      "summary": "Show Address",
+      "params": [
+        {
+          "name": "addressDirectory",
+          "schema": {
+            "$ref": "#/components/schemas/Address"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "address": {
+              "$ref": "#/components/schemas/Address"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "customers.authenticateCustomer",
+      "summary": "Authenticate Customer",
+      "params": [
+        {
+          "name": "customer",
+          "schema": {
+            "$ref": "#/components/schemas/Customer"
+          }
+        },
+        {
+          "name": "recovery",
+          "schema": {
+            "$ref": "#/components/schemas/Recovery"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "customer": {
+              "$ref": "#/components/schemas/Customer"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "events",
+      "summary": "One SSE event stream per app.",
+      "x-sse": true,
+      "params": [],
+      "result": {
+        "name": "event",
+        "schema": {
+          "$ref": "#/components/schemas/Event"
+        }
+      }
+    }
+  ],
+  "components": {
+    "schemas": {
+      "Customer": {
+        "type": "object",
+        "description": "A person or company registered on the storefront, identified by a unique email address.",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "customerNumber": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "group": {
+            "type": "string"
+          },
+          "company": {
+            "type": "string"
+          },
+          "birthday": {
+            "type": "string"
+          },
+          "address": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Address"
+            }
+          },
+          "passwordHash": {
+            "type": "string"
+          }
+        }
+      },
+      "Recovery": {
+        "type": "object",
+        "description": "A time-limited token issued to let a Customer reset a forgotten password.",
+        "properties": {
+          "hash": {
+            "type": "string"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/Customer"
+          }
+        }
+      },
+      "Mail": {
+        "type": "object",
+        "description": "The external email delivery provider used to send transactional messages to a Shopper.",
+        "properties": {}
+      },
+      "Address": {
+        "type": "object",
+        "description": "A billing or shipping address linked to a Customer, capturing recipient and location details.",
+        "properties": {
+          "street": {
+            "type": "string"
+          },
+          "zipcode": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "phoneNumber": {
+            "type": "string"
+          },
+          "isDefaultBillingAddress": {
+            "type": "boolean"
+          },
+          "isDefaultShippingAddress": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Event": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "CustomerRegistered",
+              "CustomerConfirmed",
+              "CustomerReset",
+              "CustomerActivated",
+              "CustomerAuthenticated",
+              "RecoveryRequested",
+              "MailSent",
+              "AddressAdded",
+              "AddressUpdated",
+              "AddressRemoved",
+              "AddressShown"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "payload": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  },
+  "externalDocs": {
+    "description": "StormPilot",
+    "url": "https://stormpilot.codelev.com/explore"
+  }
+}
 ```
 
 ## Data Model
 
+Paste into the [PlantUML Web Editor](https://editor.plantuml.com/) to explore.
+
 ```plantuml
 @startuml
 object "Customer" as dm0 {
-  Email : Text
-  First Name : Text
-  Last Name : Text
-  Customer Number : Text
-  Active : Yes/No
-  Group : Text
-  Company : Text
-  Birthday : Timestamp
-  Password Hash : Text
+  email : Text
+  firstName : Text
+  lastName : Text
+  customerNumber : Text
+  active : Yes/No
+  group : Text
+  company : Text
+  birthday : Timestamp
+  passwordHash : Text
 }
 object "Recovery" as dm1 {
-  Hash : Text
+  hash : Text
 }
 object "Address" as dm2 {
-  Street : Text
-  Zipcode : Text
-  City : Text
-  Country : Text
-  First Name : Text
-  Last Name : Text
-  Phone Number : Text
-  Is Default Billing Address : Yes/No
-  Is Default Shipping Address : Yes/No
+  street : Text
+  zipcode : Text
+  city : Text
+  country : Text
+  firstName : Text
+  lastName : Text
+  phoneNumber : Text
+  isDefaultBillingAddress : Yes/No
+  isDefaultShippingAddress : Yes/No
 }
-dm0 *-- dm2 : Address
-dm1 *-- dm0 : Customer
+dm0 *-- dm2 : address
+dm1 *-- dm0 : customer
 @enduml
 ```
 
 ## Behavior
 
 ```gherkin
+@customers.registerCustomer
 Scenario: When Email is not already registered
   Given Customer exists
-  And Customer Email is not already registered
+  And Customer email is not already registered
   When the rule trigger fires
-  And "Register Customer" is executed
-  Then "Customer Registered" is emitted
+  And "registerCustomer" is executed
+  Then "CustomerRegistered" is emitted
 
+@customers.sendMail
 Scenario: When Double Opt In Registration is enabled
   Given Mail exists
-  And Mail Double Opt In Registration is enabled
-  When "Customer Registered"
-  And "Send Mail" is executed
-  Then "Mail Sent" is emitted
+  And Mail doubleOptInRegistration is enabled
+  When "CustomerRegistered"
+  And "sendMail" is executed
+  Then "MailSent" is emitted
 
+@customers.confirmCustomer
 Scenario: When Double Opt In Registration is pending confirmation
   Given Customer exists
-  And Customer Double Opt In Registration is pending confirmation
+  And Customer doubleOptInRegistration is pending confirmation
   When the rule trigger fires
-  And "Confirm Customer" is executed
-  Then "Customer Confirmed" is emitted
+  And "confirmCustomer" is executed
+  Then "CustomerConfirmed" is emitted
 
+@customers.requestRecovery
 Scenario: When Email matches an existing Customer
   Given Recovery exists
-  And Recovery Email matches an existing Customer
+  And Recovery email matches an existing Customer
   When the rule trigger fires
-  And "Request Recovery" is executed
-  Then "Recovery Requested" is emitted
+  And "requestRecovery" is executed
+  Then "RecoveryRequested" is emitted
 
+@customers.sendMail
 Scenario: When Hash is generated
   Given Mail exists
-  And Mail Hash is generated
-  When "Recovery Requested"
-  And "Send Mail" is executed
-  Then "Mail Sent" is emitted
+  And Mail hash is generated
+  When "RecoveryRequested"
+  And "sendMail" is executed
+  Then "MailSent" is emitted
 
+@customers.resetCustomer
 Scenario: When Hash is valid and unexpired
   Given Customer exists
-  And Customer Hash is valid and unexpired
+  And Customer hash is valid and unexpired
   When the rule trigger fires
-  And "Reset Customer" is executed
-  Then "Customer Reset" is emitted
+  And "resetCustomer" is executed
+  Then "CustomerReset" is emitted
 
+@customers.activateCustomer
 Scenario: When Is Default Billing Address is Yes
   Given Customer exists
-  And Customer Is Default Billing Address is Yes
-  When "Address Added"
-  And "Activate Customer" is executed
-  Then "Customer Activated" is emitted
+  And Customer isDefaultBillingAddress is Yes
+  When "AddressAdded"
+  And "activateCustomer" is executed
+  Then "CustomerActivated" is emitted
 
+@customers.removeAddress
 Scenario: When Is Default Billing Address is No
   Given Address exists
-  And Address Is Default Billing Address is No
+  And Address isDefaultBillingAddress is No
   When the rule trigger fires
-  And "Remove Address" is executed
-  Then "Address Removed" is emitted
+  And "removeAddress" is executed
+  Then "AddressRemoved" is emitted
 
+@customers.authenticateCustomer
 Scenario: When Active is Yes
   Given Customer exists
-  And Customer Active is Yes
+  And Customer active is Yes
   When the rule trigger fires
-  And "Authenticate Customer" is executed
-  Then "Customer Authenticated" is emitted
+  And "authenticateCustomer" is executed
+  Then "CustomerAuthenticated" is emitted
 
 ```

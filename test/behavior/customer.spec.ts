@@ -7,6 +7,9 @@ import { registerCustomer } from '../../src/commands/RegisterCustomer.js'
 import { removeAddress } from '../../src/commands/RemoveAddress.js'
 import { requestRecovery } from '../../src/commands/RequestRecovery.js'
 import { resetCustomer } from '../../src/commands/ResetCustomer.js'
+import { sendMail } from '../../src/commands/SendMail.js'
+import { showAddress } from '../../src/commands/ShowAddress.js'
+import { updateAddress } from '../../src/commands/UpdateAddress.js'
 import { EventBus } from '../../src/event-bus.js'
 import { registerRules } from '../../src/rules/register-rules.js'
 import { MemoryStore } from '../../src/store/memory-store.js'
@@ -31,7 +34,23 @@ async function register(overrides: Partial<Parameters<typeof registerCustomer>[2
   })
 }
 
-describe('When Email is not already registered', () => {
+function addJaneAddress(overrides: Partial<Parameters<typeof addAddress>[2]> = {}) {
+  return addAddress(store, bus, {
+    customerEmail: 'jane@example.com',
+    street: 'Main St 1',
+    zipcode: '10115',
+    city: 'Berlin',
+    country: 'DE',
+    firstName: 'Jane',
+    lastName: 'Doe',
+    phoneNumber: '+491234567',
+    isDefaultBillingAddress: true,
+    isDefaultShippingAddress: true,
+    ...overrides,
+  })
+}
+
+describe('@customers.registerCustomer When Email is not already registered', () => {
   it('emits Customer Registered', async () => {
     const events = await register()
     expect(events.map((e) => e.type)).toContain('CustomerRegistered')
@@ -44,7 +63,7 @@ describe('When Email is not already registered', () => {
   })
 })
 
-describe('When Double Opt In Registration is enabled', () => {
+describe('@customers.sendMail When Double Opt In Registration is enabled', () => {
   it('sends mail on Customer Registered', async () => {
     store.config.mailDoubleOptInRegistration = true
     const events = await register()
@@ -58,7 +77,7 @@ describe('When Double Opt In Registration is enabled', () => {
   })
 })
 
-describe('When Double Opt In Registration is pending confirmation', () => {
+describe('@customers.confirmCustomer When Double Opt In Registration is pending confirmation', () => {
   it('emits Customer Confirmed', async () => {
     store.config.mailDoubleOptInRegistration = true
     await register()
@@ -72,7 +91,7 @@ describe('When Double Opt In Registration is pending confirmation', () => {
   })
 })
 
-describe('When Email matches an existing Customer', () => {
+describe('@customers.requestRecovery When Email matches an existing Customer', () => {
   it('emits Recovery Requested', async () => {
     await register()
     const events = requestRecovery(store, bus, { email: 'jane@example.com' })
@@ -84,15 +103,20 @@ describe('When Email matches an existing Customer', () => {
   })
 })
 
-describe('When Hash is generated', () => {
+describe('@customers.sendMail When Hash is generated', () => {
   it('sends mail on Recovery Requested', async () => {
     await register()
     const events = requestRecovery(store, bus, { email: 'jane@example.com' })
     expect(events.map((e) => e.type)).toEqual(['RecoveryRequested', 'MailSent'])
   })
+
+  it('can also be invoked directly with an empty Mail', () => {
+    const events = sendMail(bus, {})
+    expect(events.map((e) => e.type)).toEqual(['MailSent'])
+  })
 })
 
-describe('When Hash is valid and unexpired', () => {
+describe('@customers.resetCustomer When Hash is valid and unexpired', () => {
   it('emits Customer Reset', async () => {
     await register()
     const [recoveryRequested] = requestRecovery(store, bus, { email: 'jane@example.com' })
@@ -112,54 +136,55 @@ describe('When Hash is valid and unexpired', () => {
   })
 })
 
-describe('When Is Default Billing Address is Yes', () => {
+describe('@customers.activateCustomer When Is Default Billing Address is Yes', () => {
   it('activates the customer on Address Added', async () => {
     await register()
-    const events = addAddress(store, bus, {
-      customerEmail: 'jane@example.com',
-      street: 'Main St 1',
-      zipcode: '10115',
-      city: 'Berlin',
-      country: 'DE',
-      firstName: 'Jane',
-      lastName: 'Doe',
-      phoneNumber: '+491234567',
-      isDefaultBillingAddress: true,
-      isDefaultShippingAddress: true,
-    })
+    const events = addJaneAddress({ isDefaultBillingAddress: true, isDefaultShippingAddress: true })
     expect(events.map((e) => e.type)).toEqual(['AddressAdded', 'CustomerActivated'])
     expect(store.customers.get('jane@example.com')?.active).toBe(true)
   })
 })
 
-describe('When Is Default Billing Address is No', () => {
+describe('@customers.removeAddress When Is Default Billing Address is No', () => {
   it('emits Address Removed', async () => {
     await register()
-    const [addressAdded] = addAddress(store, bus, {
+    addJaneAddress({ isDefaultBillingAddress: false, isDefaultShippingAddress: false })
+
+    const events = removeAddress(store, bus, {
       customerEmail: 'jane@example.com',
       street: 'Main St 1',
       zipcode: '10115',
       city: 'Berlin',
       country: 'DE',
-      firstName: 'Jane',
-      lastName: 'Doe',
-      phoneNumber: '+491234567',
-      isDefaultBillingAddress: false,
-      isDefaultShippingAddress: false,
     })
-    const addressId = (addressAdded.payload as { id: string }).id
-
-    const events = removeAddress(store, bus, { customerEmail: 'jane@example.com', addressId })
     expect(events.map((e) => e.type)).toEqual(['AddressRemoved'])
+  })
+
+  it('rejects removing the default billing address', async () => {
+    await register()
+    addJaneAddress({ isDefaultBillingAddress: true })
+
+    expect(() =>
+      removeAddress(store, bus, {
+        customerEmail: 'jane@example.com',
+        street: 'Main St 1',
+        zipcode: '10115',
+        city: 'Berlin',
+        country: 'DE',
+      }),
+    ).toThrow(/default billing/)
   })
 })
 
-describe('When Active is Yes', () => {
+describe('@customers.authenticateCustomer When Active is Yes', () => {
   it('emits Customer Authenticated', async () => {
     await register()
     activateCustomer(store, bus, { email: 'jane@example.com' })
 
-    const events = await authenticateCustomer(store, bus, { email: 'jane@example.com', password: 'correct horse' })
+    const events = await authenticateCustomer(store, bus, {
+      email: 'jane@example.com',
+      password: 'correct horse',
+    })
     expect(events.map((e) => e.type)).toEqual(['CustomerAuthenticated'])
   })
 
@@ -176,5 +201,41 @@ describe('When Active is Yes', () => {
     await expect(
       authenticateCustomer(store, bus, { email: 'jane@example.com', password: 'wrong' }),
     ).rejects.toThrow(/invalid credentials/i)
+  })
+})
+
+describe('customers.addAddress / updateAddress / showAddress (not directly scenario-mapped, kept for coverage)', () => {
+  it('updates an existing address matched by its natural key', async () => {
+    await register()
+    addJaneAddress({ isDefaultBillingAddress: false })
+
+    const events = updateAddress(store, bus, {
+      customerEmail: 'jane@example.com',
+      street: 'Main St 1',
+      zipcode: '10115',
+      city: 'Berlin',
+      country: 'DE',
+      firstName: 'Jane',
+      lastName: 'Doe',
+      phoneNumber: '+490000000',
+      isDefaultBillingAddress: false,
+      isDefaultShippingAddress: true,
+    })
+    expect(events.map((e) => e.type)).toEqual(['AddressUpdated'])
+    expect((events[0].payload as { phoneNumber: string }).phoneNumber).toBe('+490000000')
+  })
+
+  it('shows an existing address matched by its natural key', async () => {
+    await register()
+    addJaneAddress()
+
+    const events = showAddress(store, bus, {
+      customerEmail: 'jane@example.com',
+      street: 'Main St 1',
+      zipcode: '10115',
+      city: 'Berlin',
+      country: 'DE',
+    })
+    expect(events.map((e) => e.type)).toEqual(['AddressShown'])
   })
 })

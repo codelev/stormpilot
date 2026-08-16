@@ -15,108 +15,135 @@
   <div class="screen">
     <h1>Account</h1>
 
-    <div class="actions">
-      <div class="row">
-        <input id="confirm-email" placeholder="Email" style="flex:1;padding:10px 12px;border:1px solid #d3d6db;border-radius:8px">
-        <button class="btn-filled" id="confirm-btn">Confirm Customer</button>
+    <div class="panel">
+      <h2>Customer</h2>
+      <div class="field"><label>Email</label><input id="c-email" type="email"></div>
+      <div class="field"><label>First Name</label><input id="c-firstName"></div>
+      <div class="field"><label>Last Name</label><input id="c-lastName"></div>
+      <div class="field"><label>Customer Number</label><input id="c-customerNumber"></div>
+      <div class="field">
+        <label>Active</label>
+        <div class="radio-group">
+          <label><input type="radio" name="c-active" value="no" checked> No</label>
+          <label><input type="radio" name="c-active" value="yes"> Yes</label>
+        </div>
       </div>
+      <div class="field"><label>Group</label><input id="c-group"></div>
+      <div class="field"><label>Company</label><input id="c-company"></div>
+      <div class="field"><label>Birthday</label><input id="c-birthday" type="date"></div>
+      <!-- Address is a read-only reference to the customer's Address Directory entries, managed on that screen. -->
+      <div class="field"><label>Address</label><select id="c-address" disabled><option value="">— none —</option></select></div>
+      <div class="field"><label>Password Hash</label><input id="c-passwordHash" type="password"></div>
+    </div>
 
-      <div class="row">
-        <input id="reset-hash" placeholder="Recovery hash" style="flex:1;padding:10px 12px;border:1px solid #d3d6db;border-radius:8px">
-        <input id="reset-password" type="password" placeholder="New password" style="flex:1;padding:10px 12px;border:1px solid #d3d6db;border-radius:8px">
-      </div>
+    <div class="panel">
+      <h2>Recovery</h2>
+      <div class="field"><label>Hash</label><input id="r-hash"></div>
+      <!-- Customer is server-resolved from the hash (customers.requestRecovery/resetCustomer never take it as input); shown read-only once resolved. -->
+      <div class="field"><label>Customer</label><input id="r-customer" readonly placeholder="Resolved from Hash"></div>
+    </div>
+
+    <div class="button-row">
+      <button class="btn-filled" id="confirm-btn">Confirm Customer</button>
       <button class="btn-outline" id="reset-btn">Reset Customer</button>
-
-      <hr style="width:100%;border:none;border-top:1px solid #f0f1f3;margin:6px 0">
-
-      <div class="field"><label>Email</label><input id="register-email" type="email"></div>
-      <div class="field"><label>First Name</label><input id="register-first-name"></div>
-      <div class="field"><label>Last Name</label><input id="register-last-name"></div>
-      <div class="field"><label>Customer Number</label><input id="register-customer-number"></div>
-      <div class="field"><label>Password</label><input id="register-password" type="password"></div>
       <button class="btn-outline" id="register-btn">Register Customer</button>
-
-      <hr style="width:100%;border:none;border-top:1px solid #f0f1f3;margin:6px 0">
-
-      <div class="row">
-        <input id="recovery-email" placeholder="Email" style="flex:1;padding:10px 12px;border:1px solid #d3d6db;border-radius:8px">
-        <button class="btn-outline" id="recovery-btn">Request Recovery</button>
-      </div>
-
-      <div class="row">
-        <input id="auth-email" placeholder="Email" style="flex:1;padding:10px 12px;border:1px solid #d3d6db;border-radius:8px">
-        <input id="auth-password" type="password" placeholder="Password" style="flex:1;padding:10px 12px;border:1px solid #d3d6db;border-radius:8px">
-      </div>
+      <button class="btn-outline" id="recovery-btn">Request Recovery</button>
       <button class="btn-outline" id="auth-btn">Authenticate Customer</button>
     </div>
   </div>
 
-  <div class="log" id="log"></div>
-
   <script src="app.js"></script>
   <script>
-    const log = document.getElementById('log')
+    function displayCustomer(customer) {
+      document.getElementById('c-email').value = customer.email
+      document.getElementById('c-firstName').value = customer.firstName ?? ''
+      document.getElementById('c-lastName').value = customer.lastName ?? ''
+      document.getElementById('c-customerNumber').value = customer.customerNumber ?? ''
+      document.querySelector(`input[name="c-active"][value="${customer.active ? 'yes' : 'no'}"]`).checked = true
+      document.getElementById('c-group').value = customer.group ?? ''
+      document.getElementById('c-company').value = customer.company ?? ''
+      document.getElementById('c-birthday').value = customer.birthday ?? ''
+
+      const addressSelect = document.getElementById('c-address')
+      addressSelect.innerHTML = ''
+      if ((customer.address ?? []).length === 0) {
+        addressSelect.appendChild(new Option('— none —', ''))
+      }
+      for (const address of customer.address ?? []) {
+        addressSelect.appendChild(new Option(`${address.street}, ${address.city}`, '', false, true))
+      }
+    }
 
     document.getElementById('confirm-btn').addEventListener('click', async () => {
       try {
-        const events = await postCommand('/confirm-customer', { email: document.getElementById('confirm-email').value })
-        logEvents(log, events)
+        const result = await callRpc('customers.confirmCustomer', {
+          customer: { email: document.getElementById('c-email').value },
+        })
+        displayCustomer(result.customer)
       } catch (err) {
-        logError(log, err)
+        alert(err.message)
       }
     })
 
     document.getElementById('reset-btn').addEventListener('click', async () => {
       try {
-        const hash = document.getElementById('reset-hash').value
-        const newPassword = document.getElementById('reset-password').value
-        const events = await postCommand('/reset-customer', { hash, newPassword })
-        logEvents(log, events)
+        const result = await callRpc('customers.resetCustomer', {
+          customer: { passwordHash: document.getElementById('c-passwordHash').value },
+          recovery: { hash: document.getElementById('r-hash').value },
+        })
+        displayCustomer(result.customer)
       } catch (err) {
-        logError(log, err)
+        alert(err.message)
       }
     })
 
     document.getElementById('register-btn').addEventListener('click', async () => {
       try {
-        const events = await postCommand('/register-customer', {
-          email: document.getElementById('register-email').value,
-          firstName: document.getElementById('register-first-name').value,
-          lastName: document.getElementById('register-last-name').value,
-          customerNumber: document.getElementById('register-customer-number').value,
-          password: document.getElementById('register-password').value,
+        const result = await callRpc('customers.registerCustomer', {
+          customer: {
+            email: document.getElementById('c-email').value,
+            firstName: document.getElementById('c-firstName').value,
+            lastName: document.getElementById('c-lastName').value,
+            customerNumber: document.getElementById('c-customerNumber').value,
+            group: document.getElementById('c-group').value || undefined,
+            company: document.getElementById('c-company').value || undefined,
+            birthday: document.getElementById('c-birthday').value || undefined,
+            passwordHash: document.getElementById('c-passwordHash').value,
+          },
         })
-        logEvents(log, events)
+        displayCustomer(result.customer)
       } catch (err) {
-        logError(log, err)
+        alert(err.message)
       }
     })
 
     document.getElementById('recovery-btn').addEventListener('click', async () => {
       try {
-        const events = await postCommand('/request-recovery', { email: document.getElementById('recovery-email').value })
-        logEvents(log, events)
-        const requested = events.find((ev) => ev.type === 'RecoveryRequested')
-        if (requested) {
-          document.getElementById('reset-hash').value = requested.payload.hash
+        const result = await callRpc('customers.requestRecovery', {
+          customer: { email: document.getElementById('c-email').value },
+        })
+        if (result.recovery) {
+          document.getElementById('r-hash').value = result.recovery.hash
+          document.getElementById('r-customer').value = result.recovery.customer.email
         }
       } catch (err) {
-        logError(log, err)
+        alert(err.message)
       }
     })
 
     document.getElementById('auth-btn').addEventListener('click', async () => {
       try {
-        const email = document.getElementById('auth-email').value
-        const password = document.getElementById('auth-password').value
-        const events = await postCommand('/authenticate-customer', { email, password })
-        logEvents(log, events)
-        const authenticated = events.find((ev) => ev.type === 'CustomerAuthenticated')
-        if (authenticated) {
-          setCurrentCustomer(authenticated.payload)
-        }
+        const result = await callRpc('customers.authenticateCustomer', {
+          customer: {
+            email: document.getElementById('c-email').value,
+            passwordHash: document.getElementById('c-passwordHash').value,
+          },
+        })
+        displayCustomer(result.customer)
+        setCurrentCustomer(result.customer)
+        saveAddressesFor(result.customer.email, result.customer.address)
       } catch (err) {
-        logError(log, err)
+        alert(err.message)
       }
     })
   </script>

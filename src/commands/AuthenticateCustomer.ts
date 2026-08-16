@@ -8,7 +8,11 @@ export interface AuthenticateCustomerInput {
   password: string
 }
 
-export async function authenticateCustomer(store: MemoryStore, bus: EventBus, input: AuthenticateCustomerInput) {
+export async function authenticateCustomer(
+  store: MemoryStore,
+  bus: EventBus,
+  input: AuthenticateCustomerInput,
+) {
   const customer = store.customers.get(input.email)
   if (!customer) throw new Error('Invalid credentials')
   if (!customer.active) throw new Error('Customer is not active')

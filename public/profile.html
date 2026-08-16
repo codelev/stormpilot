@@ -44,6 +44,9 @@
       avatar.textContent = `${customer.firstName[0]}${customer.lastName[0]}`.toUpperCase()
       const h1 = document.createElement('h1')
       h1.textContent = 'Profile'
+      const addressSummary = (customer.address ?? []).length
+        ? customer.address.map((a) => `${a.street}, ${a.city}`).join('; ')
+        : '—'
       screen.append(
         avatar,
         h1,
@@ -52,6 +55,10 @@
         row('Email', customer.email),
         row('Customer Number', customer.customerNumber),
         row('Group', customer.group ?? '—'),
+        row('Company', customer.company ?? '—'),
+        row('Birthday', customer.birthday ?? '—'),
+        row('Address', addressSummary),
+        // Password Hash is intentionally never rendered: the server never sends it (see README's Security section).
         row('Active', customer.active ? 'Yes' : 'No', true),
       )
     }
